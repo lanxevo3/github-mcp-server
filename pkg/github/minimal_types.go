@@ -246,6 +246,7 @@ type MinimalPullRequest struct {
 	MergeableState     string           `json:"mergeable_state,omitempty"`
 	HTMLURL            string           `json:"html_url"`
 	User               *MinimalUser     `json:"user,omitempty"`
+	AuthorAssociation  string           `json:"author_association,omitempty"`
 	Labels             []string         `json:"labels,omitempty"`
 	Assignees          []string         `json:"assignees,omitempty"`
 	RequestedReviewers []string         `json:"requested_reviewers,omitempty"`
@@ -397,7 +398,7 @@ func fragmentToMinimalIssue(fragment IssueFragment) MinimalIssue {
 		User: &MinimalUser{
 			Login: string(fragment.Author.Login),
 		},
-		AuthorAssociation: string(fragment.Author.Association),
+		AuthorAssociation: string(fragment.AuthorAssociation),
 	}
 
 	for _, label := range fragment.Labels.Nodes {
@@ -503,9 +504,10 @@ func convertToMinimalPullRequest(pr *github.PullRequest) MinimalPullRequest {
 		Draft:          pr.GetDraft(),
 		Merged:         pr.GetMerged(),
 		MergeableState: pr.GetMergeableState(),
-		HTMLURL:        pr.GetHTMLURL(),
-		User:           convertToMinimalUser(pr.GetUser()),
-		Additions:      pr.GetAdditions(),
+		HTMLURL:           pr.GetHTMLURL(),
+		User:              convertToMinimalUser(pr.GetUser()),
+		AuthorAssociation: pr.GetAuthorAssociation(),
+		Additions:         pr.GetAdditions(),
 		Deletions:      pr.GetDeletions(),
 		ChangedFiles:   pr.GetChangedFiles(),
 		Commits:        pr.GetCommits(),

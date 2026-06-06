@@ -1130,14 +1130,15 @@ func Test_ListIssues(t *testing.T) {
 	// Mock issues data
 	mockIssuesAll := []map[string]any{
 		{
-			"number":     123,
-			"title":      "First Issue",
-			"body":       "This is the first test issue",
-			"state":      "OPEN",
-			"databaseId": 1001,
-			"createdAt":  "2023-01-01T00:00:00Z",
-			"updatedAt":  "2023-01-01T00:00:00Z",
-			"author":     map[string]any{"login": "user1"},
+			"number":            123,
+			"title":             "First Issue",
+			"body":              "This is the first test issue",
+			"state":             "OPEN",
+			"databaseId":        1001,
+			"authorAssociation": "MEMBER",
+			"createdAt":         "2023-01-01T00:00:00Z",
+			"updatedAt":         "2023-01-01T00:00:00Z",
+			"author":            map[string]any{"login": "user1"},
 			"labels": map[string]any{
 				"nodes": []map[string]any{
 					{"name": "bug", "id": "label1", "description": "Bug label"},
@@ -1148,14 +1149,15 @@ func Test_ListIssues(t *testing.T) {
 			},
 		},
 		{
-			"number":     456,
-			"title":      "Second Issue",
-			"body":       "This is the second test issue",
-			"state":      "OPEN",
-			"databaseId": 1002,
-			"createdAt":  "2023-02-01T00:00:00Z",
-			"updatedAt":  "2023-02-01T00:00:00Z",
-			"author":     map[string]any{"login": "user2"},
+			"number":            456,
+			"title":             "Second Issue",
+			"body":              "This is the second test issue",
+			"state":             "OPEN",
+			"databaseId":        1002,
+			"authorAssociation": "CONTRIBUTOR",
+			"createdAt":         "2023-02-01T00:00:00Z",
+			"updatedAt":         "2023-02-01T00:00:00Z",
+			"author":            map[string]any{"login": "user2"},
 			"labels": map[string]any{
 				"nodes": []map[string]any{
 					{"name": "enhancement", "id": "label2", "description": "Enhancement label"},
@@ -1170,14 +1172,15 @@ func Test_ListIssues(t *testing.T) {
 	mockIssuesOpen := []map[string]any{mockIssuesAll[0], mockIssuesAll[1]}
 	mockIssuesClosed := []map[string]any{
 		{
-			"number":     789,
-			"title":      "Closed Issue",
-			"body":       "This is a closed issue",
-			"state":      "CLOSED",
-			"databaseId": 1003,
-			"createdAt":  "2023-03-01T00:00:00Z",
-			"updatedAt":  "2023-03-01T00:00:00Z",
-			"author":     map[string]any{"login": "user3"},
+			"number":            789,
+			"title":             "Closed Issue",
+			"body":              "This is a closed issue",
+			"state":             "CLOSED",
+			"databaseId":        1003,
+			"authorAssociation": "NONE",
+			"createdAt":         "2023-03-01T00:00:00Z",
+			"updatedAt":         "2023-03-01T00:00:00Z",
+			"author":            map[string]any{"login": "user3"},
 			"labels": map[string]any{
 				"nodes": []map[string]any{},
 			},
@@ -1355,8 +1358,8 @@ func Test_ListIssues(t *testing.T) {
 	}
 
 	// Define the actual query strings that match the implementation
-	qBasicNoLabels := "query($after:String$direction:OrderDirection!$first:Int!$orderBy:IssueOrderField!$owner:String!$repo:String!$states:[IssueState!]!){repository(owner: $owner, name: $repo){issues(first: $first, after: $after, states: $states, orderBy: {field: $orderBy, direction: $direction}){nodes{number,title,body,state,databaseId,author{login},createdAt,updatedAt,labels(first: 100){nodes{name,id,description}},comments{totalCount}},pageInfo{hasNextPage,hasPreviousPage,startCursor,endCursor},totalCount}}}"
-	qWithLabels := "query($after:String$direction:OrderDirection!$first:Int!$labels:[String!]!$orderBy:IssueOrderField!$owner:String!$repo:String!$states:[IssueState!]!){repository(owner: $owner, name: $repo){issues(first: $first, after: $after, labels: $labels, states: $states, orderBy: {field: $orderBy, direction: $direction}){nodes{number,title,body,state,databaseId,author{login},createdAt,updatedAt,labels(first: 100){nodes{name,id,description}},comments{totalCount}},pageInfo{hasNextPage,hasPreviousPage,startCursor,endCursor},totalCount}}}"
+	qBasicNoLabels := "query($after:String$direction:OrderDirection!$first:Int!$orderBy:IssueOrderField!$owner:String!$repo:String!$states:[IssueState!]!){repository(owner: $owner, name: $repo){issues(first: $first, after: $after, states: $states, orderBy: {field: $orderBy, direction: $direction}){nodes{number,title,body,state,databaseId,authorAssociation,author{login},createdAt,updatedAt,labels(first: 100){nodes{name,id,description}},comments{totalCount}},pageInfo{hasNextPage,hasPreviousPage,startCursor,endCursor},totalCount}}}"
+	qWithLabels := "query($after:String$direction:OrderDirection!$first:Int!$labels:[String!]!$orderBy:IssueOrderField!$owner:String!$repo:String!$states:[IssueState!]!){repository(owner: $owner, name: $repo){issues(first: $first, after: $after, labels: $labels, states: $states, orderBy: {field: $orderBy, direction: $direction}){nodes{number,title,body,state,databaseId,authorAssociation,author{login},createdAt,updatedAt,labels(first: 100){nodes{name,id,description}},comments{totalCount}},pageInfo{hasNextPage,hasPreviousPage,startCursor,endCursor},totalCount}}}"
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1422,6 +1425,15 @@ func Test_ListIssues(t *testing.T) {
 				assert.NotNil(t, issue.User, "Issue should have user")
 				assert.NotEmpty(t, issue.User.Login, "Issue user should have login")
 				assert.Empty(t, issue.HTMLURL, "html_url should be empty (not populated by GraphQL fragment)")
+
+				switch issue.Number {
+				case 123:
+					assert.Equal(t, "MEMBER", issue.AuthorAssociation)
+				case 456:
+					assert.Equal(t, "CONTRIBUTOR", issue.AuthorAssociation)
+				case 789:
+					assert.Equal(t, "NONE", issue.AuthorAssociation)
+				}
 
 				// Labels should be flattened to name strings
 				for _, label := range issue.Labels {
